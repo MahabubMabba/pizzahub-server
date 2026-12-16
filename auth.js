@@ -7,6 +7,12 @@ export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:8000",
   trustedOrigins: (process.env.CLIENT_URL || "http://localhost:3000").split(",").map((s) => s.trim()),
+  // In production the client and API are on different domains (e.g. two Vercel
+  // subdomains) — cross-site cookies need SameSite=None + Secure, otherwise the
+  // browser never sends the session cookie back to the API.
+  ...(process.env.BETTER_AUTH_URL?.startsWith("https")
+    ? { advanced: { defaultCookieAttributes: { sameSite: "none", secure: true } } }
+    : {}),
   database: mongodbAdapter(await getDb()),
   emailAndPassword: { enabled: true },
   socialProviders: {

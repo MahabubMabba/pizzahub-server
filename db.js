@@ -1,13 +1,15 @@
 import { MongoClient } from "mongodb";
 
 // One reusable client for the whole process; never close per-request
-// (that caused MongoTopologyClosedError).
-let clientPromise = null;
+// (that caused MongoTopologyClosedError). Cached on globalThis so serverless
+// (Vercel) warm instances reuse the same connection promise.
+let clientPromise = globalThis.__mongoClientPromise || null;
 export function getClient() {
   if (!clientPromise) {
     const client = new MongoClient(process.env.MONGODB_URI, { maxPoolSize: 10, minPoolSize: 1 });
     clientPromise = client.connect();
-    clientPromise.catch(() => { clientPromise = null; });
+    globalThis.__mongoClientPromise = clientPromise;
+    clientPromise.catch(() => { clientPromise = null; globalThis.__mongoClientPromise = null; });
   }
   return clientPromise;
 }

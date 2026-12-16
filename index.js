@@ -7,7 +7,7 @@ import { ObjectId } from "mongodb";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./auth.js";
 import { getDb, initIndexes } from "./db.js";
-import { requireAuth, requireRole, getSessionUser } from "./middleware.js";
+import { requireAuth, requireRole, getSessionUser } from "./authMiddleware.js";
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -245,5 +245,6 @@ app.get("/api/dashboard/stats", requireAuth, async (req, res, next) => {
 // eslint-disable-next-line no-unused-vars
 app.use((err, _q, res, _n) => { console.error(err); fail(res, err?.status || 500, err?.code === 11000 ? "Duplicate record" : err?.message || "Server error"); });
 initIndexes().then(() => console.log("Mongo indexes ready")).catch((e) => console.error("Index init failed", e.message));
-app.listen(PORT, () => console.log(`Express API on http://localhost:${PORT}`));
+// On Vercel the exported app is used as the serverless handler; only listen locally.
+if (!process.env.VERCEL) app.listen(PORT, () => console.log(`Express API on http://localhost:${PORT}`));
 export default app;
