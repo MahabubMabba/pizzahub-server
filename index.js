@@ -15,6 +15,26 @@ const CLIENT_URL = (process.env.CLIENT_URL || "http://localhost:3000").split(","
 const PRICE_ID = process.env.STRIPE_PRICE_ID || "price_1UnG8cCPrWhPJKjEZXwKK1u3";
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
+// Vercel rewrites (vercel.json) send every request to /index.js, so the
+// original path arrives as /index.js/<original-path>. Strip that prefix
+// before routing, otherwise Express sees only "/index.js" and 404s.
+const stripPrefix = (url) => {
+  if (!url) return url;
+  for (const prefix of ["/index.js", "/api/index.js"]) {
+    if (url === prefix || url.startsWith(prefix + "/") || url.startsWith(prefix + "?")) {
+      const rest = url.slice(prefix.length) || "/";
+      return rest.startsWith("/") ? rest : "/" + rest;
+    }
+  }
+  return url;
+};
+app.use((req, _res, next) => {
+  req.url = stripPrefix(req.url);
+  // Better Auth's node adapter builds its route from originalUrl + baseUrl,
+  // so the prefix must be stripped there too or auth routes 404 on Vercel.
+  req.originalUrl = stripPrefix(req.originalUrl);
+  next();
+});
 app.use(cors({ origin: process.env.CLIENT_URL?.split(",").map((s) => s.trim()) || [CLIENT_URL], credentials: true }));
 app.use("/api/auth", toNodeHandler(auth)); // before JSON parser
 app.use(express.json());
